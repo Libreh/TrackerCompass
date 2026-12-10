@@ -1,93 +1,192 @@
 # TrackerCompass
-Feature-rich Manhunt tracker compass mod for Fabric.
+Feature-rich Manhunt tracker compass mod for Fabric. Server-side only.
 
 ## Commands and permissions
 
-| Command                   | Permission                  | Description                       |
-|---------------------------|-----------------------------|-----------------------------------|
-| /trackercompass           | trackercompass.tracker      | Toggles the tracker compass       |
-| /trackercompass <player>  | trackercompass.tracker      | Tracks the named player           |
-| /trackercompass reload    | trackercompass.reload (op 4)| Reloads the mod config            |
-| /tracker, /compass, /hunt | trackercompass.tracker      | Aliases that toggle or track      |
+| Command | Permission | Description |
+|---|---|---|
+| `/trackercompass` | `trackercompass.tracker` | Toggles the tracker compass |
+| `/trackercompass <player>` | `trackercompass.tracker` | Tracks the named player |
+| `/trackercompass reload` | `trackercompass.reload` (op level 3) | Reloads the config |
+| `/tracker`, `/compass`, `/hunt` | `trackercompass.tracker` | Aliases that toggle or track |
 
 ## Configuration
-Config file is found at `config/trackercompass.json`.
+The config file is at `config/trackercompass.json`. Old configs are upgraded automatically when the server starts.
 ```json5
 {
-  // Ticks between compass direction updates (10 = 0.5s)
-  "compass_update_ticks": 10,
-  // Right-click the compass to open a player selection GUI
-  "enable_tracker_gui": true,
-  // Render the action bar tracking line above the hotbar
-  "action_bar_info": true,
-  // Only render the action bar while the player is holding the compass
-  "hold_compass_for_action_bar": true,
-  // Show distance in meters to the tracked target
-  "show_distance": true,
-  // Show a directional arrow (↑, ↗, →, ↘, ↓, ↙, ←, ↖) pointing to the target
-  "show_direction_arrow": true,
-  // Show the target's dimension when they are in a different dimension
-  "show_dimension": true,
-  // Also show the dimension label when target and observer share a dimension
-  "show_same_dimension": false,
-  // Give a tracker compass to players automatically when they join
+  // Used for upgrading old configs, don't change it
+  "config_version": 2,
+  // Ticks between compass updates (10 = 0.5s)
+  "update_ticks": 10,
+  // Give players a tracker compass automatically when they join
   "give_compass_by_default": false,
-  // Show offline players in the tracker selection GUI
-  "show_offline_players": true,
-  // Placeholder color for each dimension key
-  "dimension_colors": {
-    "minecraft:overworld": "<green>",
-    "minecraft:the_nether": "<red>",
-    "minecraft:the_end": "<light_purple>"
+  // Text for ${offline} when the target is offline. Supports formatting tags
+  "offline_text": "Offline ",
+  "actionbar": {
+    // Show the tracking line above the hotbar
+    "enabled": true,
+    // Only show it while holding the compass
+    "hold_compass": true,
+    // Text used by conditions that don't set their own "actionbar"
+    "text": "${player}<red>${offline} <gray>${distance}m <aqua>${arrow} ${dimension}"
   },
-  // Priority-ordered target resolution rules. The highest-priority enabled
-  // condition with a matching player wins, and nearest in-dimension match
-  // is chosen. Conditions are tested against each candidate via predicate-api.
-  "tracker_conditions": [
+  "dimensions": {
+    // Also show ${dimension} when the target is in the same dimension as you
+    "show_same": false,
+    // Color for each dimension in ${dimension}
+    "colors": {
+      "minecraft:overworld": "<green>",
+      "minecraft:the_nether": "<red>",
+      "minecraft:the_end": "<light_purple>"
+    }
+  },
+  // Rules for picking a target, see below
+  "conditions": [
     {
-      // Special id: tracks the player selected through the GUI
-      "id": "selected_target",
-      // Always-true predicate; swap for tags/gamemode/permissions etc.
-      "condition": { "type": "always_true" },
-      // Action bar text rendered while this condition is the active one
-      "actionbar_format": "${player}<red>${offline} <gray>${distance}m <aqua>${arrow} ${dimension}",
-      // Higher wins on tie
-      "priority": 100,
-      "enabled": true
+      "require": { "type": "trackercompass:selected" }
     }
   ],
-  // Title shown at the top of the tracker GUI
-  "gui_title": "Track Player",
-  // Title of each player entry in the tracker GUI
-  "player_title": "<white>${player}",
-  // Lore lines shown under each player entry (one string per line)
-  "player_lore_lines": [
-    "<red>${offline}",
-    "${dimension}",
-    "<gray>${distance}m",
-    "<yellow>Click to track"
-  ]
+  "gui": {
+    // Right-click the compass to open the player selection GUI
+    "enabled": true,
+    // GUI title
+    "title": "Track Player",
+    // Also list offline players
+    "show_offline_players": true,
+    // Name of each player head
+    "player_name": "<white>${player}",
+    // Lore under each player head, one string per line
+    "player_lore": [
+      "<red>${offline}",
+      "${dimension}",
+      "<gray>${distance}m",
+      "<yellow>Click to track"
+    ]
+  },
+  "manual_tracking": {
+    // Only update the compass when it's right-clicked, see below
+    "enabled": false,
+    // Ticks before a player can right-click again (100 = 5s), 0 for no limit
+    "cooldown_ticks": 100,
+    // Chat message after each right-click. Supports the placeholders below, "" to hide it
+    "message": "<gold>Tracking ${player}",
+    // Chat message when right-clicking too soon. ${seconds} is the time left, "" to hide it
+    "cooldown_message": "<red>You can track again in ${seconds}s"
+  }
 }
 ```
 
+### Manual tracking
+By default the compass follows its target on its own. With `manual_tracking.enabled`, it only points at where the target was the last time you right-clicked it, and the action bar shows the distance and direction to that spot. Right-clicking sends `message` in chat and starts the cooldown, shown on the compass like a vanilla item cooldown.
+
+Sneak and right-click to open the player selection GUI instead, or just right-click when there's nobody to track yet. The saved spot only applies in the dimension you clicked in, so you need to right-click again after changing dimension.
+
+### Conditions
+Conditions decide who the compass points at. They're checked from top to bottom, and the first one that matches anyone wins.
+```json5
+{
+  // (Optional) Who can be tracked. Leave it out to match anyone. Uses Predicate API,
+  // see https://github.com/Patbox/PredicateAPI/blob/master/BUILTIN.md
+  "require": { "type": "..." },
+  // (Optional) Which match to pick: "nearest" (default), "furthest" or "random".
+  // Random keeps its pick until that player stops matching
+  "sort": "nearest",
+  // (Optional) Action bar text while this condition is active. Leave it out to use
+  // "actionbar.text", or set it to "" to hide the action bar
+  "actionbar": "..."
+}
+```
+
+The tracking player is never a candidate. `nearest` and `furthest` only rank players in your dimension, and fall back to the first match when nobody else is there.
+
+TrackerCompass adds one predicate type:
+
+| Type | Matches |
+|---|---|
+| `trackercompass:selected` | The player you picked in the GUI or with `/trackercompass <player>`. If they're offline, the compass points at their last known position |
+
+For example, track your selected player first, and the nearest player in survival otherwise:
+```json5
+"conditions": [
+  { "require": { "type": "trackercompass:selected" } },
+  {
+    "require": { "type": "entity", "value": { "type_specific/player": { "gamemode": ["survival"] } } },
+    "actionbar": "<gold>Nearest: ${player} <gray>${distance}m"
+  }
+]
+```
+
 ## Placeholders
-Available in `actionbar_format`, `player_title`, and `player_lore_lines`:
+Available in `actionbar.text`, condition `actionbar` overrides, `gui.player_name`, `gui.player_lore` and `manual_tracking.message`:
 
-| Placeholder   | Resolves to                                                       |
-|---------------|-------------------------------------------------------------------|
-| `${player}`   | Target's player name                                              |
-| `${offline}`  | `Offline ` when the target is offline, empty otherwise             |
-| `${online}`   | `Online` when the target is online, empty otherwise               |
-| `${dimension}`| Target's dimension label, blank when same dim and `showSameDimension` is off |
-| `${distance}` | Distance in blocks between observer and target                    |
-| `${arrow}`    | Directional arrow (↑, ↗, →, ↘, ↓, ↙, ←, ↖) pointing to the target |
+| Placeholder | Resolves to |
+|---|---|
+| `${player}` | Target's name |
+| `${offline}` | `offline_text` when the target is offline, empty otherwise |
+| `${online}` | `Online` when the target is online, empty otherwise |
+| `${dimension}` | Target's colored dimension name, empty in your own dimension unless `dimensions.show_same` is on. Offline targets show their last known dimension |
+| `${distance}` | Distance in blocks to the target |
+| `${arrow}` | Arrow (↑, ↗, →, ↘, ↓, ↙, ←, ↖) pointing at the target |
 
-TextPlaceholderAPI placeholders use the `%namespace:name%` syntax (distinct from the `${...}` placeholders above). Plain `%player:...%` placeholders resolve against the observer holding the compass. Every `player:*` placeholder is also mirrored into a `target:*` namespace that resolves against the tracked player, so use `%target:name%`, `%target:health%`, etc. to show the target's data.
+To hide one, remove it from the text.
+
+[Placeholder API](https://placeholders.pb4.eu/user/default-placeholders/) placeholders use `%namespace:name%`. `%player:...%` refers to the player holding the compass. Every `player:` placeholder is also available as `target:` for the tracked player, like `%target:name%` or `%target:health%`. `target:` placeholders currently only work in the action bar.
 
 ## Format strings
-`actionbar_format`, `player_title`, and `player_lore_lines` are parsed as text-format strings by [TextPlaceholderAPI](https://placeholders.pb4.eu/user/general/). All placeholders and tags documented there are supported, including:
+All texts are parsed by [Placeholder API](https://placeholders.pb4.eu/user/general/), so everything documented there works:
 
-- [Default placeholders](https://placeholders.pb4.eu/user/default-placeholders/) (e.g. `%player:name%`, `%player:displayname%`, or `%target:name%` for the tracked player)
-- [Mod-registered placeholders](https://placeholders.pb4.eu/user/mod-placeholders/) (any mod that registers one)
-- [QuickText tags](https://placeholders.pb4.eu/user/quicktext/) (`<red>`, `<hover show_text 'x'>`, etc.)
-- [Simplified Text Format tags](https://placeholders.pb4.eu/user/text-format/) (same tags, colon-style args)
+- [Default placeholders](https://placeholders.pb4.eu/user/default-placeholders/) like `%player:name%`, or `%target:name%` for the tracked player
+- [Mod-registered placeholders](https://placeholders.pb4.eu/user/mod-placeholders/)
+- [QuickText tags](https://placeholders.pb4.eu/user/quicktext/) like `<red>` or `<hover show_text 'x'>`
+- [Simplified Text Format tags](https://placeholders.pb4.eu/user/text-format/)
+
+## For developers
+The tracking logic lives in a separate `trackercompass-api` module, so other mods can build their own tracker on it (ManhuntDev uses it this way). It isn't on a public Maven yet: run `./gradlew :trackercompass-api:publishToMavenLocal` on the branch for your Minecraft version, then:
+```groovy
+repositories {
+    mavenLocal()
+}
+
+dependencies {
+    modImplementation include("me.libreh:trackercompass-api:0.1.0+26.3")
+}
+```
+It also needs [Predicate API](https://github.com/Patbox/PredicateAPI) and [Placeholder API](https://github.com/Patbox/TextPlaceholderAPI) at runtime.
+
+### Marking your compass
+```java
+TrackerCompassRegistry.register(MyItems::isTracker);
+```
+Registered items can't be dropped, put in item frames, bundles or allays, or traded away.
+
+### Picking a target
+```java
+var result = TrackerTargetResolver.resolve(new TrackerTargetResolver.ResolveRequest(
+    hunter,
+    conditions,              // List<TrackerCondition>, in order
+    candidates,              // who may be tracked, e.g. online runners
+    savedData::getSelected,  // hunter UUID -> selected target UUID
+    previousTarget           // (optional) last target, keeps random sorting stable
+));
+result.ifPresent(r -> {
+    BlockPos pos = TrackerTargetResolver.resolvePosition(hunter, r.target().getUUID(), server, positions);
+    CompassHelper.pointToTarget(hunter, DimensionUtil.resolve(hunter), pos, MyItems::isTracker);
+});
+```
+`resolvePosition` returns the live position in the hunter's dimension, or the last stored one from your `Map<UUID, PlayerDimensionPositions>`.
+
+### Conditions in your config
+- Call `SelectedTargetPredicate.register()` in `onInitialize`, before your config loads.
+- Serialize `MinecraftPredicate` with Predicate API's `GsonPredicateSerializer`.
+- Run `TrackerCondition.migrateLegacy(json.get("your_key"))` on the raw JSON before deserializing, so configs from 0.1.0 (with `id`, `priority`, `enabled`) keep working.
+- Register your own predicate types with `TrackerConditionRegistry.register(id, codec)`.
+
+### Placeholders
+Call `TargetPlaceholders.register()` in `onInitialize` to add the `target:` placeholders, then resolve text inside `TargetPlaceholders.withTarget(target, () -> ...)` so they point at that player.
+
+### Other helpers
+- `DimensionUtil`: dimension names and colors. `setResolver` lets you map custom worlds (like per-game copies) to the vanilla dimension they stand in for.
+- `DirectionArrow.calculate(player, pos)`: the arrow used by `${arrow}`.
+- `CompassHelper`: give, remove and point tracker compasses, or check if a player is holding one.
+- `ActionBarRenderer`: sends the action bar line, honoring the hold-compass setting.
+- `TrackerCompassEvents.onHotbarSwitch`: fires when a player changes hotbar slot.

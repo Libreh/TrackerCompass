@@ -3,6 +3,8 @@ package me.libreh.trackercompass.config;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.FieldNamingPolicy;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import eu.pb4.predicate.api.GsonPredicateSerializer;
 import eu.pb4.predicate.api.MinecraftPredicate;
 import me.libreh.trackercompass.TrackerCompass;
@@ -34,7 +36,9 @@ public class ConfigManager {
 
             if (configFile.exists()) {
                 try (var reader = Files.newBufferedReader(CONFIG_PATH)) {
-                    config = gson().fromJson(reader, Config.class);
+                    JsonObject json = JsonParser.parseReader(reader).getAsJsonObject();
+                    ConfigMigration.migrate(json);
+                    config = gson().fromJson(json, Config.class);
                 }
             } else {
                 config = new Config();

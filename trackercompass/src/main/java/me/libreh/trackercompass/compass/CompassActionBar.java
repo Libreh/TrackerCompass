@@ -34,8 +34,8 @@ public class CompassActionBar {
 
         if (text != null) {
             renderer.update(player, targetPos,
-                    ConfigManager.config().actionBarInfo,
-                    ConfigManager.config().holdCompassForActionBar,
+                    ConfigManager.config().actionbar.enabled,
+                    ConfigManager.config().actionbar.holdCompass,
                     p -> CompassHelper.isHoldingCompass(p, TrackerCompassItem::isTrackerCompass),
                     text);
         }

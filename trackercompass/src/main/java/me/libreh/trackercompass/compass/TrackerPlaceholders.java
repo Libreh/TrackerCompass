@@ -35,26 +35,24 @@ public class TrackerPlaceholders {
         }
 
         placeholders.put("player", Component.literal(name));
-        placeholders.put("offline", isOnline ? Component.empty() : Component.literal("Offline "));
+        placeholders.put("offline", isOnline ? Component.empty() : TrackerText.of(ConfigManager.config().offlineText).resolve(Map.of()));
         placeholders.put("online", isOnline ? Component.literal("Online") : Component.empty());
 
         String dimension = "";
         if (targetPos != null) {
-            if (ConfigManager.config().showDimension) {
-                boolean sameDimension = isOnline && DimensionUtil.resolve(target).equals(DimensionUtil.resolve(viewer));
-                if (isOnline && (!sameDimension || ConfigManager.config().showSameDimension)) {
-                    String dimensionName = DimensionUtil.getDimensionName(target);
-                    String color = DimensionUtil.resolveDimensionColor(target, ConfigManager.config().dimensionColors);
-                    dimension = color + dimensionName;
-                } else if (!isOnline) {
-                    PlayerDimensionPositions positions = TrackerCompassSavedData.get(server).getPlayerDimensionPositions().get(targetUuid);
-                    if (positions != null) {
-                        ResourceKey<Level> lastDim = DimensionUtil.getLastKnownDimension(positions);
-                        if (lastDim != null) {
-                            String dimensionName = DimensionUtil.getDimensionName(lastDim);
-                            String color = DimensionUtil.resolveDimensionColor(lastDim, ConfigManager.config().dimensionColors);
-                            dimension = color + dimensionName;
-                        }
+            boolean sameDimension = isOnline && DimensionUtil.resolve(target).equals(DimensionUtil.resolve(viewer));
+            if (isOnline && (!sameDimension || ConfigManager.config().dimensions.showSame)) {
+                String dimensionName = DimensionUtil.getDimensionName(target);
+                String color = DimensionUtil.resolveDimensionColor(target, ConfigManager.config().dimensions.colors);
+                dimension = color + dimensionName;
+            } else if (!isOnline) {
+                PlayerDimensionPositions positions = TrackerCompassSavedData.get(server).getPlayerDimensionPositions().get(targetUuid);
+                if (positions != null) {
+                    ResourceKey<Level> lastDim = DimensionUtil.getLastKnownDimension(positions);
+                    if (lastDim != null && (!lastDim.equals(DimensionUtil.resolve(viewer)) || ConfigManager.config().dimensions.showSame)) {
+                        String dimensionName = DimensionUtil.getDimensionName(lastDim);
+                        String color = DimensionUtil.resolveDimensionColor(lastDim, ConfigManager.config().dimensions.colors);
+                        dimension = color + dimensionName;
                     }
                 }
             }
@@ -68,7 +66,7 @@ public class TrackerPlaceholders {
         placeholders.put("distance", Component.literal(String.valueOf(distance)));
 
         String arrow = "";
-        if (targetPos != null && ConfigManager.config().showDirectionArrow) {
+        if (targetPos != null) {
             arrow = DirectionArrow.calculate(viewer, targetPos);
         }
         placeholders.put("arrow", Component.literal(arrow));

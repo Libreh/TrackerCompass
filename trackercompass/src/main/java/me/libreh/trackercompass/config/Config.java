@@ -1,7 +1,6 @@
 package me.libreh.trackercompass.config;
 
-import com.google.gson.annotations.SerializedName;
-import eu.pb4.predicate.api.BuiltinPredicates;
+import me.libreh.trackercompass.api.SelectedTargetPredicate;
 import me.libreh.trackercompass.api.TrackerCondition;
 
 import java.util.ArrayList;
@@ -10,41 +9,54 @@ import java.util.List;
 import java.util.Map;
 
 public class Config {
-    public int compassUpdateTicks = 10;
-    public boolean enableTrackerGui = true;
-    public boolean actionBarInfo = true;
-    @SerializedName(value = "hold_compass_for_action_bar", alternate = {"only_show_when_holding_compass"})
-    public boolean holdCompassForActionBar = true;
-    public boolean showDistance = true;
-    public boolean showDirectionArrow = true;
-    public boolean showDimension = true;
-    public boolean showSameDimension = false;
+    public static final int VERSION = 2;
+
+    public int configVersion = VERSION;
+    public int updateTicks = 10;
     public boolean giveCompassByDefault = false;
-    @SerializedName(value = "show_offline_players", alternate = {"show_offline_players_in_gui"})
-    public boolean showOfflinePlayers = true;
-    public Map<String, String> dimensionColors = new LinkedHashMap<>();
-    public List<TrackerCondition> trackerConditions = new ArrayList<>();
-    public String guiTitle = "Track Player";
-    public String playerTitle = "<white>${player}";
-    public List<String> playerLoreLines = new ArrayList<>();
+    public String offlineText = "Offline ";
+    public Actionbar actionbar = new Actionbar();
+    public Dimensions dimensions = new Dimensions();
+    public List<TrackerCondition> conditions = new ArrayList<>(List.of(
+        new TrackerCondition(SelectedTargetPredicate.INSTANCE, null)
+    ));
+    public Gui gui = new Gui();
+    public ManualTracking manualTracking = new ManualTracking();
 
-    public Config() {
-        dimensionColors.put("minecraft:overworld", "<green>");
-        dimensionColors.put("minecraft:the_nether", "<red>");
-        dimensionColors.put("minecraft:the_end", "<light_purple>");
+    public static class ManualTracking {
+        public boolean enabled = false;
+        public int cooldownTicks = 100;
+        public String message = "<gold>Tracking ${player}";
+        public String cooldownMessage = "<red>You can track again in ${seconds}s";
+    }
 
-        playerLoreLines.add("<red>${offline}");
-        playerLoreLines.add("${dimension}");
-        playerLoreLines.add("<gray>${distance}m");
-        playerLoreLines.add("<yellow>Click to track");
+    public static class Actionbar {
+        public boolean enabled = true;
+        public boolean holdCompass = true;
+        public String text = "${player}<red>${offline} <gray>${distance}m <aqua>${arrow} ${dimension}";
+    }
 
-        trackerConditions.add(new TrackerCondition(
-            TrackerCondition.SELECTED_TARGET_ID,
-            BuiltinPredicates.alwaysTrue(),
-            null,
-            "${player}<red>${offline} <gray>${distance}m <aqua>${arrow} ${dimension}",
-            100,
-            true
+    public static class Dimensions {
+        public boolean showSame = false;
+        public Map<String, String> colors = new LinkedHashMap<>();
+
+        {
+            colors.put("minecraft:overworld", "<green>");
+            colors.put("minecraft:the_nether", "<red>");
+            colors.put("minecraft:the_end", "<light_purple>");
+        }
+    }
+
+    public static class Gui {
+        public boolean enabled = true;
+        public String title = "Track Player";
+        public boolean showOfflinePlayers = true;
+        public String playerName = "<white>${player}";
+        public List<String> playerLore = new ArrayList<>(List.of(
+            "<red>${offline}",
+            "${dimension}",
+            "<gray>${distance}m",
+            "<yellow>Click to track"
         ));
     }
 }

@@ -33,7 +33,7 @@ public class TrackerCompassGui extends SimpleGui {
         super(calculateMenuType(player), player, false);
         this.player = player;
 
-        TrackerText titleTemplate = TrackerText.of(ConfigManager.config().guiTitle);
+        TrackerText titleTemplate = TrackerText.of(ConfigManager.config().gui.title);
         Component resolvedTitle = titleTemplate.resolve(Map.of()).copy().withStyle(s -> s.withItalic(false));
         this.setTitle(resolvedTitle);
 
@@ -76,7 +76,7 @@ public class TrackerCompassGui extends SimpleGui {
             }
         }
 
-        if (ConfigManager.config().showOfflinePlayers) {
+        if (ConfigManager.config().gui.showOfflinePlayers) {
             for (UUID offlineUuid : TrackerCompassSavedData.get(player.level().getServer()).getPlayerDimensionPositions().keySet()) {
                 if (!offlineUuid.equals(player.getUUID())) {
                     uuids.add(offlineUuid);
@@ -98,7 +98,7 @@ public class TrackerCompassGui extends SimpleGui {
 
         Map<String, Component> placeholders = TrackerPlaceholders.build(player, targetPlayer, targetPos, targetUuid, player.level().getServer());
 
-        TrackerText titleTemplate = TrackerText.of(ConfigManager.config().playerTitle);
+        TrackerText titleTemplate = TrackerText.of(ConfigManager.config().gui.playerName);
         placeholders.put("player", Component.literal(playerName));
         Component title = titleTemplate.resolve(placeholders).copy().withStyle(s -> s.withItalic(false));
         item.set(DataComponents.CUSTOM_NAME, title);
@@ -107,7 +107,7 @@ public class TrackerCompassGui extends SimpleGui {
         item.set(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT.withHidden(DataComponents.PROFILE, true));
 
         List<Component> lore = new ArrayList<>();
-        for (String loreLine : ConfigManager.config().playerLoreLines) {
+        for (String loreLine : ConfigManager.config().gui.playerLore) {
             if (loreLine.isEmpty()) continue;
 
             TrackerText parsed = TrackerText.of(loreLine);
