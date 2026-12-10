@@ -1,20 +1,27 @@
 package me.libreh.trackercompass;
 
 import me.libreh.trackercompass.api.DimensionUtil;
+import me.libreh.trackercompass.api.SelectedTargetPredicate;
 import me.libreh.trackercompass.api.TargetPlaceholders;
 import me.libreh.trackercompass.api.TrackerCompassEvents;
 import me.libreh.trackercompass.api.TrackerCompassRegistry;
 import me.libreh.trackercompass.api.TrackerCondition;
 import me.libreh.trackercompass.api.TrackerTargetResolver;
+import me.libreh.trackercompass.api.TrackerText;
+import eu.pb4.placeholders.api.ServerPlaceholderContext;
 import me.libreh.trackercompass.command.ToggleCommand;
 import me.libreh.trackercompass.command.TrackerCompassCommand;
 import me.libreh.trackercompass.compass.CompassActionBar;
 import me.libreh.trackercompass.compass.CompassManager;
+import me.libreh.trackercompass.compass.ManualTracker;
+import me.libreh.trackercompass.compass.TrackerPlaceholders;
 import me.libreh.trackercompass.compass.TrackerCompassItem;
+import me.libreh.trackercompass.config.Config;
 import me.libreh.trackercompass.config.ConfigManager;
 import me.libreh.trackercompass.data.TrackerCompassSavedData;
 import me.libreh.trackercompass.gui.TrackerCompassGui;
 import me.libreh.trackercompass.integration.WorldResetIntegration;
+import org.jspecify.annotations.Nullable;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -25,6 +32,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -37,8 +45,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 public class TrackerCompass implements ModInitializer {
@@ -48,11 +56,13 @@ public class TrackerCompass implements ModInitializer {
     private static TrackerCompassSavedData data;
     private static CompassManager compassManager;
     private static CompassActionBar actionBar;
+    private static final ManualTracker manualTracker = new ManualTracker();
     private static final Map<UUID, TrackerCondition> activeConditions = new HashMap<>();
+    private static final Map<UUID, UUID> currentTargets = new HashMap<>();
 
 	@Override
 	public void onInitialize() {
-        TrackerPredicates.register();
+        SelectedTargetPredicate.register();
         TargetPlaceholders.register();
 
         TrackerCompassRegistry.register(TrackerCompassItem::isTrackerCompass);
@@ -77,6 +87,8 @@ public class TrackerCompass implements ModInitializer {
                 actionBar.onPlayerDisconnect(handler.player);
             }
             activeConditions.remove(handler.player.getUUID());
+            currentTargets.remove(handler.player.getUUID());
+            manualTracker.remove(handler.player.getUUID());
         });
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
@@ -116,55 +128,43 @@ public class TrackerCompass implements ModInitializer {
         if (DimensionUtil.resolve(world) == Level.OVERWORLD) {
             data = TrackerCompassSavedData.get(server);
             compassManager = new CompassManager(data);
+            // Snapshots point into the old world, so everyone has to track again
+            manualTracker.clear();
             LOGGER.info("TrackerCompass data reloaded after world load");
         }
     }
 
     private void onServerTick(MinecraftServer server) {
-        if (++tickCounter < ConfigManager.config().compassUpdateTicks) {
+        if (++tickCounter < ConfigManager.config().updateTicks) {
             return;
         }
         tickCounter = 0;
 
-        List<TrackerCondition> conditions = ConfigManager.config().trackerConditions;
+        boolean manual = ConfigManager.config().manualTracking.enabled;
+        if (!manual) manualTracker.clear();
 
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             updatePosition(player);
 
-            var resolveResult = TrackerTargetResolver.resolve(new TrackerTargetResolver.ResolveRequest(
-                player,
-                conditions,
-                server.getPlayerList().getPlayers(),
-                data::getTargetPlayer
-            ));
+            if (manual) {
+                renderSnapshot(player, server);
+                continue;
+            }
 
+            var resolveResult = resolveTarget(player, server);
             if (resolveResult.isPresent()) {
                 var result = resolveResult.get();
-                ServerPlayer target = result.target();
+                UUID targetUuid = result.targetUuid();
                 TrackerCondition condition = result.activeCondition();
                 activeConditions.put(player.getUUID(), condition);
+                currentTargets.put(player.getUUID(), targetUuid);
 
-                BlockPos targetPos = findTargetPos(target.getUUID(), player, server);
+                BlockPos targetPos = findTargetPos(targetUuid, player, server);
                 compassManager.update(player, targetPos);
-                actionBar.update(player, server, target.getUUID(), targetPos, condition.actionbarFormat());
+                actionBar.update(player, server, targetUuid, targetPos, actionbarText(condition));
             } else {
-                UUID storedTarget = data.getTargetPlayer(player.getUUID());
-                if (storedTarget != null) {
-                    BlockPos targetPos = findTargetPos(storedTarget, player, server);
-                    if (targetPos != null) {
-                        TrackerCondition condition = conditions.stream()
-                            .filter(c -> c.id().equals(TrackerCondition.SELECTED_TARGET_ID) && c.enabled())
-                            .findFirst()
-                            .orElse(null);
-                        if (condition != null) {
-                            compassManager.update(player, targetPos);
-                            actionBar.update(player, server, storedTarget, targetPos, condition.actionbarFormat());
-                            activeConditions.put(player.getUUID(), condition);
-                            continue;
-                        }
-                    }
-                }
                 activeConditions.remove(player.getUUID());
+                currentTargets.remove(player.getUUID());
                 compassManager.update(player, null);
                 actionBar.update(player, server, null, null, null);
             }
@@ -173,13 +173,41 @@ public class TrackerCompass implements ModInitializer {
         data.markDirtyIfNeeded();
     }
 
+    private static Optional<TrackerTargetResolver.ResolveResult> resolveTarget(ServerPlayer player, MinecraftServer server) {
+        return TrackerTargetResolver.resolve(new TrackerTargetResolver.ResolveRequest(
+            player,
+            ConfigManager.config().conditions,
+            server.getPlayerList().getPlayers(),
+            data::getTargetPlayer,
+            currentTargets.get(player.getUUID()),
+            uuid -> findTargetPos(uuid, player, server) != null
+        ));
+    }
+
+    private static void renderSnapshot(ServerPlayer player, MinecraftServer server) {
+        ManualTracker.Snapshot snapshot = manualTracker.get(player);
+        if (snapshot == null || !snapshot.dimension().equals(DimensionUtil.resolve(player))) return;
+        compassManager.update(player, snapshot.targetPos());
+        actionBar.update(player, server, snapshot.targetUuid(), snapshot.targetPos(), actionbarText(snapshot.condition()));
+    }
+
     public static void refreshActionBar(ServerPlayer player) {
         if (actionBar == null || data == null) return;
         MinecraftServer server = ((ServerLevel) player.level()).getServer();
+        if (ConfigManager.config().manualTracking.enabled) {
+            renderSnapshot(player, server);
+            return;
+        }
         TrackerCondition condition = activeConditions.get(player.getUUID());
-        UUID targetUuid = data.getTargetPlayer(player.getUUID());
+        UUID targetUuid = currentTargets.get(player.getUUID());
         BlockPos targetPos = targetUuid != null ? findTargetPos(targetUuid, player, server) : null;
-        actionBar.update(player, server, targetUuid, targetPos, condition != null ? condition.actionbarFormat() : null);
+        actionBar.update(player, server, targetUuid, targetPos, actionbarText(condition));
+    }
+
+    @Nullable
+    private static String actionbarText(@Nullable TrackerCondition condition) {
+        if (condition == null) return null;
+        return condition.actionbarFormat() != null ? condition.actionbarFormat() : ConfigManager.config().actionbar.text;
     }
 
     private static BlockPos findTargetPos(UUID targetUuid, ServerPlayer observer, MinecraftServer server) {
@@ -200,14 +228,65 @@ public class TrackerCompass implements ModInitializer {
         }
 
         ItemStack stack = player.getItemInHand(hand);
+        if (!TrackerCompassItem.isTrackerCompass(stack)) {
+            return InteractionResult.PASS;
+        }
 
-        if (TrackerCompassItem.isTrackerCompass(stack) && ConfigManager.config().enableTrackerGui) {
-            TrackerCompassGui gui = new TrackerCompassGui(serverPlayer);
-            gui.open();
+        Config config = ConfigManager.config();
+        if (config.manualTracking.enabled && !(serverPlayer.isShiftKeyDown() && config.gui.enabled)) {
+            trackManually(serverPlayer, stack);
+            return InteractionResult.SUCCESS;
+        }
+
+        if (config.gui.enabled) {
+            new TrackerCompassGui(serverPlayer).open();
             return InteractionResult.SUCCESS;
         }
 
         return InteractionResult.PASS;
+    }
+
+    private static void trackManually(ServerPlayer player, ItemStack stack) {
+        if (data == null) return;
+        MinecraftServer server = ((ServerLevel) player.level()).getServer();
+        Config.ManualTracking settings = ConfigManager.config().manualTracking;
+        long now = server.getTickCount();
+
+        long remaining = manualTracker.remainingCooldown(player, now);
+        if (remaining > 0) {
+            if (manualTracker.shouldWarn(player)) {
+                String seconds = String.valueOf((remaining + 19) / 20);
+                sendMessage(player, TrackerText.of(settings.cooldownMessage).resolve(Map.of("seconds", Component.literal(seconds))));
+            }
+            return;
+        }
+
+        var resolveResult = resolveTarget(player, server);
+        BlockPos targetPos = resolveResult.map(r -> findTargetPos(r.targetUuid(), player, server)).orElse(null);
+        if (targetPos == null) {
+            if (ConfigManager.config().gui.enabled) new TrackerCompassGui(player).open();
+            return;
+        }
+
+        var result = resolveResult.get();
+        manualTracker.track(player, new ManualTracker.Snapshot(result.targetUuid(), targetPos,
+            DimensionUtil.resolve(player), result.activeCondition()), now, settings.cooldownTicks);
+        if (settings.cooldownTicks > 0) {
+            player.getCooldowns().addCooldown(stack, settings.cooldownTicks);
+        }
+        renderSnapshot(player, server);
+
+        TrackerText message = TrackerText.of(settings.message);
+        if (!message.isEmpty()) {
+            ServerPlayer target = server.getPlayerList().getPlayer(result.targetUuid());
+            Map<String, Component> placeholders = TrackerPlaceholders.build(player, target, targetPos, result.targetUuid(), server);
+            ServerPlaceholderContext ctx = ServerPlaceholderContext.of(server);
+            sendMessage(player, TargetPlaceholders.withTarget(target, () -> message.resolve(placeholders, ctx)));
+        }
+    }
+
+    private static void sendMessage(ServerPlayer player, Component message) {
+        if (!message.getString().isEmpty()) player.sendSystemMessage(message, false);
     }
 
     public static void syncCompass(ServerPlayer player) {
