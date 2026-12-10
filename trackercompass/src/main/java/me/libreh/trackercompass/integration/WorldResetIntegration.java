@@ -7,6 +7,6 @@ public final class WorldResetIntegration {
     private WorldResetIntegration() {}
 
     public static void register() {
-        PlayerResetEvents.onAfterPlayerReset(TrackerCompass::syncCompass);
+        PlayerResetEvents.AFTER_PLAYER_RESET.register(TrackerCompass::syncCompass);
     }
 }
