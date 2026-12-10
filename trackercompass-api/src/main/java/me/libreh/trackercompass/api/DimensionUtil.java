@@ -71,6 +71,7 @@ public class DimensionUtil {
 
     @Nullable
     public static ResourceKey<Level> getLastKnownDimension(PlayerDimensionPositions positions) {
+        if (positions.getLastDimension() != null) return positions.getLastDimension();
         for (var entry : positions.getPositions().entrySet()) {
             if (entry.getKey().identifier().getPath().contains("overworld")) return entry.getKey();
         }
