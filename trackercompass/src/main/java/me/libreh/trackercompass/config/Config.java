@@ -29,7 +29,7 @@ public class Config {
     public static class ManualTracking {
         public boolean enabled = false;
         public int cooldownTicks = 100;
-        public String message = "<gold>Tracking ${player}";
+        public String message = "<yellow>Tracking ${player}";
         public String cooldownMessage = "<red>You can track again in ${seconds}s";
     }
 

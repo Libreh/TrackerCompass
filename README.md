@@ -73,7 +73,7 @@ The config file is at `config/trackercompass.json`. Old configs are upgraded aut
     // Ticks before a player can right-click again (100 = 5s), 0 for no limit
     "cooldown_ticks": 100,
     // Chat message after each right-click. Supports the placeholders below, "" to hide it
-    "message": "<gold>Tracking ${player}",
+    "message": "<yellow>Tracking ${player}",
     // Chat message when right-clicking too soon. ${seconds} is the time left, "" to hide it
     "cooldown_message": "<red>You can track again in ${seconds}s"
   }

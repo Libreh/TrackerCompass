@@ -154,7 +154,7 @@ public class TrackerCompassGui extends SimpleGui {
                 TrackerCompassSavedData.get(player.level().getServer())
                         .setTargetPlayer(player.getUUID(), selectedUuid);
 
-                player.sendSystemMessage(Component.literal("Tracking: " + selectedName).withStyle(ChatFormatting.GOLD), false);
+                player.sendSystemMessage(Component.translatable("trackercompass.command.tracking", selectedName).withStyle(ChatFormatting.YELLOW), false);
 
                 this.close();
                 return true;

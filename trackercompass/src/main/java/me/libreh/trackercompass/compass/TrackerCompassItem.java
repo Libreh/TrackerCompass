@@ -21,7 +21,7 @@ public class TrackerCompassItem {
 
         compass.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
         compass.set(DataComponents.CUSTOM_NAME,
-                Component.literal("Tracker Compass").setStyle(STYLE));
+                Component.translatable("trackercompass.item.name").setStyle(STYLE));
         return compass;
     }
 

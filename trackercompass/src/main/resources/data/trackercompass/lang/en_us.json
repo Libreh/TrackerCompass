@@ -1,0 +1,14 @@
+{
+  "trackercompass.item.name": "Tracker Compass",
+  "trackercompass.command.enabled": "Tracker compass enabled",
+  "trackercompass.command.disabled": "Tracker compass disabled",
+  "trackercompass.command.tracking": "Tracking %s",
+  "trackercompass.command.self": "You can't track yourself",
+  "trackercompass.command.only_players": "Only players can use this command",
+  "trackercompass.config.reloaded": "Reloaded the config",
+  "trackercompass.config.reload_failed": "Couldn't reload the config, check the server log",
+  "trackercompass.placeholder.online": "Online",
+  "trackercompass.dimension.overworld": "Overworld",
+  "trackercompass.dimension.nether": "Nether",
+  "trackercompass.dimension.end": "End"
+}

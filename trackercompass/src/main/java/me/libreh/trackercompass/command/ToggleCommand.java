@@ -33,7 +33,7 @@ public class ToggleCommand {
         CommandSourceStack source = context.getSource();
 
         if (!(source.getEntity() instanceof ServerPlayer player)) {
-            source.sendFailure(Component.literal("This command can only be used by players"));
+            source.sendFailure(Component.translatable("trackercompass.command.only_players"));
             return 0;
         }
 
@@ -46,9 +46,9 @@ public class ToggleCommand {
         data.setPlayerCompassToggle(playerId, enabled);
         TrackerCompass.syncCompass(player);
 
-        source.sendSuccess(() -> Component.literal(enabled
-                ? "Tracker compass enabled!"
-                : "Tracker compass disabled!")
+        source.sendSuccess(() -> Component.translatable(enabled
+                ? "trackercompass.command.enabled"
+                : "trackercompass.command.disabled")
                 .withStyle(enabled ? ChatFormatting.GREEN : ChatFormatting.RED), false);
 
         return 1;
@@ -58,14 +58,14 @@ public class ToggleCommand {
         CommandSourceStack source = context.getSource();
 
         if (!(source.getEntity() instanceof ServerPlayer player)) {
-            source.sendFailure(Component.literal("This command can only be used by players"));
+            source.sendFailure(Component.translatable("trackercompass.command.only_players"));
             return 0;
         }
 
         ServerPlayer target = EntityArgument.getPlayer(context, "player");
 
         if (target.getUUID().equals(player.getUUID())) {
-            source.sendFailure(Component.literal("You cannot track yourself"));
+            source.sendFailure(Component.translatable("trackercompass.command.self"));
             return 0;
         }
 
@@ -82,7 +82,7 @@ public class ToggleCommand {
         }
 
         String targetName = target.getName().getString();
-        source.sendSuccess(() -> Component.literal("Tracking: " + targetName).withStyle(ChatFormatting.GOLD), false);
+        source.sendSuccess(() -> Component.translatable("trackercompass.command.tracking", targetName).withStyle(ChatFormatting.YELLOW), false);
 
         return 1;
     }

@@ -36,26 +36,22 @@ public class TrackerPlaceholders {
 
         placeholders.put("player", Component.literal(name));
         placeholders.put("offline", isOnline ? Component.empty() : TrackerText.of(ConfigManager.config().placeholders.offline).resolve(Map.of()));
-        placeholders.put("online", isOnline ? Component.literal("Online") : Component.empty());
+        placeholders.put("online", isOnline ? Component.translatable("trackercompass.placeholder.online") : Component.empty());
 
-        String dimension = "";
+        Component dimension = Component.empty();
         boolean sameDimension = isOnline && DimensionUtil.resolve(target).equals(DimensionUtil.resolve(viewer));
         if (isOnline && (!sameDimension || ConfigManager.config().placeholders.dimension.showSame)) {
-            String dimensionName = DimensionUtil.getDimensionName(target);
-            String color = DimensionUtil.resolveDimensionColor(target, ConfigManager.config().placeholders.dimension.colors);
-            dimension = color + dimensionName;
+            dimension = coloredDimension(DimensionUtil.resolve(target));
         } else if (!isOnline) {
             PlayerDimensionPositions positions = TrackerCompassSavedData.get(server).getPlayerDimensionPositions().get(targetUuid);
             if (positions != null) {
                 ResourceKey<Level> lastDim = DimensionUtil.getLastKnownDimension(positions);
                 if (lastDim != null && (!lastDim.equals(DimensionUtil.resolve(viewer)) || ConfigManager.config().placeholders.dimension.showSame)) {
-                    String dimensionName = DimensionUtil.getDimensionName(lastDim);
-                    String color = DimensionUtil.resolveDimensionColor(lastDim, ConfigManager.config().placeholders.dimension.colors);
-                    dimension = color + dimensionName;
+                    dimension = coloredDimension(lastDim);
                 }
             }
         }
-        placeholders.put("dimension", TrackerText.of(dimension).resolve(Map.of()));
+        placeholders.put("dimension", dimension);
 
         int distance = 0;
         if (targetPos != null) {
@@ -72,4 +68,14 @@ public class TrackerPlaceholders {
         return placeholders;
     }
 
+    private static Component coloredDimension(ResourceKey<Level> dimension) {
+        String color = DimensionUtil.resolveDimensionColor(dimension, ConfigManager.config().placeholders.dimension.colors);
+        Component name = switch (dimension.identifier().getPath()) {
+            case "overworld" -> Component.translatable("trackercompass.dimension.overworld");
+            case "the_nether", "nether" -> Component.translatable("trackercompass.dimension.nether");
+            case "the_end" -> Component.translatable("trackercompass.dimension.end");
+            default -> Component.literal(DimensionUtil.getDimensionName(dimension));
+        };
+        return TrackerText.of(color + "${name}").resolve(Map.of("name", name));
+    }
 }

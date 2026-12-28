@@ -16,6 +16,10 @@ dependencies {
     api project(path: ":trackercompass-api")
     include project(path: ":trackercompass-api")
 
+    compileOnly "xyz.nucleoid:server-translations-api:${project.server_translations_api_version}"
+    localRuntime "xyz.nucleoid:server-translations-api:${project.server_translations_api_version}"
+    include "xyz.nucleoid:server-translations-api:${project.server_translations_api_version}"
+
 
     compileOnly "eu.pb4:sgui:${project.sgui_version}"
     localRuntime "eu.pb4:sgui:${project.sgui_version}"
