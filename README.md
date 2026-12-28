@@ -11,7 +11,7 @@ Feature-rich Manhunt tracker compass mod for Fabric. Server-side only.
 | `/tracker`, `/compass`, `/hunt` | `trackercompass.tracker` | Aliases that toggle or track |
 
 ## Configuration
-The config file is at `config/trackercompass.json`. Old configs are upgraded automatically when the server starts.
+The config file is at `config/trackercompass.json`. Old configs are upgraded automatically when the server starts. If the file is invalid, the server stops with an error instead of starting with the defaults, while a failed `/trackercompass reload` keeps the current config.
 ```json5
 {
   // Used for upgrading old configs, don't change it

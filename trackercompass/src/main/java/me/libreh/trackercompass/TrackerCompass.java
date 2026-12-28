@@ -105,7 +105,9 @@ public class TrackerCompass implements ModInitializer {
 
     private void onServerStarted(MinecraftServer server) {
         ConfigManager.setLookup(server.registryAccess());
-        ConfigManager.load();
+        if (!ConfigManager.load()) {
+            throw new IllegalStateException("Invalid config/trackercompass.json, fix it or delete it to regenerate the defaults. See the error above for details");
+        }
 
         data = TrackerCompassSavedData.get(server);
         compassManager = new CompassManager(data);
