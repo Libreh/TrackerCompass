@@ -28,6 +28,7 @@ import java.util.UUID;
 
 public class TrackerCompassGui extends SimpleGui {
     private final ServerPlayer player;
+    private List<UUID> selectablePlayers = List.of();
 
     public TrackerCompassGui(ServerPlayer player) {
         super(calculateMenuType(player), player, false);
@@ -57,11 +58,11 @@ public class TrackerCompassGui extends SimpleGui {
     private void populateGui() {
         this.clearGui();
 
-        List<UUID> allPlayerUuids = getAllSelectablePlayers(player);
+        selectablePlayers = getAllSelectablePlayers(player);
 
         int slot = 0;
         int maxSlots = this.getSize();
-        for (UUID uuid : allPlayerUuids) {
+        for (UUID uuid : selectablePlayers) {
             if (slot >= maxSlots) break;
             this.setSlot(slot++, createPlayerItem(uuid));
         }
@@ -142,8 +143,6 @@ public class TrackerCompassGui extends SimpleGui {
     @Override
     public boolean onClick(int index, ClickType type, net.minecraft.world.inventory.ContainerInput action, GuiElement element) {
         if (index >= 0 && index < this.getSize()) {
-
-            List<UUID> selectablePlayers = getAllSelectablePlayers(player);
 
             if (index < selectablePlayers.size()) {
                 UUID selectedUuid = selectablePlayers.get(index);
