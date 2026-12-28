@@ -137,7 +137,7 @@ public class TrackerCompass implements ModInitializer {
     }
 
     private void onServerTick(MinecraftServer server) {
-        if (++tickCounter < ConfigManager.config().updateTicks) {
+        if (++tickCounter < ConfigManager.config().compass.updateTicks) {
             return;
         }
         tickCounter = 0;

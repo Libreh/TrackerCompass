@@ -29,6 +29,6 @@ public class CompassManager {
 
     private boolean hasCompassEnabled(ServerPlayer player) {
         Boolean toggle = data.getPlayerCompassToggle(player.getUUID());
-        return toggle != null ? toggle : ConfigManager.config().giveCompassByDefault;
+        return toggle != null ? toggle : ConfigManager.config().compass.giveByDefault;
     }
 }

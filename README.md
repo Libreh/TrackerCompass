@@ -15,30 +15,12 @@ The config file is at `config/trackercompass.json`. Old configs are upgraded aut
 ```json5
 {
   // Used for upgrading old configs, don't change it
-  "config_version": 2,
-  // Ticks between compass updates (10 = 0.5s)
-  "update_ticks": 10,
-  // Give players a tracker compass automatically when they join
-  "give_compass_by_default": false,
-  // Text for ${offline} when the target is offline. Supports formatting tags
-  "offline_text": "Offline ",
-  "actionbar": {
-    // Show the tracking line above the hotbar
-    "enabled": true,
-    // Only show it while holding the compass
-    "hold_compass": true,
-    // Text used by conditions that don't set their own "actionbar"
-    "text": "${player}<red>${offline} <gray>${distance}m <aqua>${arrow} ${dimension}"
-  },
-  "dimensions": {
-    // Also show ${dimension} when the target is in the same dimension as you
-    "show_same": false,
-    // Color for each dimension in ${dimension}
-    "colors": {
-      "minecraft:overworld": "<green>",
-      "minecraft:the_nether": "<red>",
-      "minecraft:the_end": "<light_purple>"
-    }
+  "config_version": 3,
+  "compass": {
+    // Give players a tracker compass automatically when they join
+    "give_by_default": false,
+    // Ticks between compass and action bar updates (10 = 0.5s)
+    "update_ticks": 10
   },
   // Rules for picking a target, see below
   "conditions": [
@@ -46,6 +28,28 @@ The config file is at `config/trackercompass.json`. Old configs are upgraded aut
       "require": { "type": "trackercompass:selected" }
     }
   ],
+  "actionbar": {
+    // Show the tracking line above the hotbar
+    "enabled": true,
+    // Only show it while holding the compass
+    "hold_to_show": true,
+    // Text used by conditions that don't set their own "actionbar"
+    "text": "${player}<red>${offline} <gray>${distance}m <aqua>${arrow} ${dimension}"
+  },
+  "placeholders": {
+    // Text for ${offline} when the target is offline. Supports formatting tags
+    "offline": "Offline ",
+    "dimension": {
+      // Also show ${dimension} when the target is in the same dimension as you
+      "show_same": false,
+      // Color for each dimension in ${dimension}
+      "colors": {
+        "minecraft:overworld": "<green>",
+        "minecraft:the_nether": "<red>",
+        "minecraft:the_end": "<light_purple>"
+      }
+    }
+  },
   "gui": {
     // Right-click the compass to open the player selection GUI
     "enabled": true,
@@ -122,9 +126,9 @@ Available in `actionbar.text`, condition `actionbar` overrides, `gui.player_name
 | Placeholder | Resolves to |
 |---|---|
 | `${player}` | Target's name |
-| `${offline}` | `offline_text` when the target is offline, empty otherwise |
+| `${offline}` | `placeholders.offline` when the target is offline, empty otherwise |
 | `${online}` | `Online` when the target is online, empty otherwise |
-| `${dimension}` | Target's colored dimension name, empty in your own dimension unless `dimensions.show_same` is on. Offline targets show their last known dimension |
+| `${dimension}` | Target's colored dimension name, empty in your own dimension unless `placeholders.dimension.show_same` is on. Offline targets show their last known dimension |
 | `${distance}` | Distance in blocks to the target |
 | `${arrow}` | Arrow (↑, ↗, →, ↘, ↓, ↙, ←, ↖) pointing at the target |
 

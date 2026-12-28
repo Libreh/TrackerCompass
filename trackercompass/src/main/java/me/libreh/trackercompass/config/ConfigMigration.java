@@ -14,6 +14,21 @@ final class ConfigMigration {
     static void migrate(JsonObject json) {
         int version = json.get("config_version") instanceof JsonPrimitive value ? value.getAsInt() : 1;
         if (version < 2) toV2(json);
+        if (version < 3) toV3(json);
+        if (version < Config.VERSION) json.addProperty("config_version", Config.VERSION);
+    }
+
+    private static void toV3(JsonObject json) {
+        JsonObject compass = group(json, "compass");
+        move(json, "give_compass_by_default", compass, "give_by_default");
+        move(json, "update_ticks", compass, "update_ticks");
+
+        JsonObject actionbar = group(json, "actionbar");
+        move(actionbar, "hold_compass", actionbar, "hold_to_show");
+
+        JsonObject placeholders = group(json, "placeholders");
+        move(json, "offline_text", placeholders, "offline");
+        move(json, "dimensions", placeholders, "dimension");
     }
 
     private static void toV2(JsonObject json) {

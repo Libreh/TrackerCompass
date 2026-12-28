@@ -41,7 +41,7 @@ public class ToggleCommand {
         UUID playerId = player.getUUID();
 
         boolean enabled = !Objects.requireNonNullElse(data.getPlayerCompassToggle(playerId),
-                ConfigManager.config().giveCompassByDefault);
+                ConfigManager.config().compass.giveByDefault);
 
         data.setPlayerCompassToggle(playerId, enabled);
         TrackerCompass.syncCompass(player);
@@ -75,7 +75,7 @@ public class ToggleCommand {
         data.setTargetPlayer(playerId, target.getUUID());
 
         boolean compassEnabled = Objects.requireNonNullElse(data.getPlayerCompassToggle(playerId),
-                ConfigManager.config().giveCompassByDefault);
+                ConfigManager.config().compass.giveByDefault);
         if (!compassEnabled) {
             data.setPlayerCompassToggle(playerId, true);
             TrackerCompass.syncCompass(player);

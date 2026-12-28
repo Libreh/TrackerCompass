@@ -9,19 +9,22 @@ import java.util.List;
 import java.util.Map;
 
 public class Config {
-    public static final int VERSION = 2;
+    public static final int VERSION = 3;
 
     public int configVersion = VERSION;
-    public int updateTicks = 10;
-    public boolean giveCompassByDefault = false;
-    public String offlineText = "Offline ";
-    public Actionbar actionbar = new Actionbar();
-    public Dimensions dimensions = new Dimensions();
+    public Compass compass = new Compass();
     public List<TrackerCondition> conditions = new ArrayList<>(List.of(
         new TrackerCondition(SelectedTargetPredicate.INSTANCE, null)
     ));
+    public Actionbar actionbar = new Actionbar();
+    public Placeholders placeholders = new Placeholders();
     public Gui gui = new Gui();
     public ManualTracking manualTracking = new ManualTracking();
+
+    public static class Compass {
+        public boolean giveByDefault = false;
+        public int updateTicks = 10;
+    }
 
     public static class ManualTracking {
         public boolean enabled = false;
@@ -32,11 +35,16 @@ public class Config {
 
     public static class Actionbar {
         public boolean enabled = true;
-        public boolean holdCompass = true;
+        public boolean holdToShow = true;
         public String text = "${player}<red>${offline} <gray>${distance}m <aqua>${arrow} ${dimension}";
     }
 
-    public static class Dimensions {
+    public static class Placeholders {
+        public String offline = "Offline ";
+        public Dimension dimension = new Dimension();
+    }
+
+    public static class Dimension {
         public boolean showSame = false;
         public Map<String, String> colors = new LinkedHashMap<>();
 
