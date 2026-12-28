@@ -6,12 +6,13 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import me.libreh.trackercompass.TrackerCompass;
 import me.libreh.trackercompass.config.ConfigManager;
 import me.libreh.trackercompass.data.TrackerCompassSavedData;
-import me.lucko.fabric.api.permissions.v0.Permissions;
+import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.Objects;
@@ -21,7 +22,7 @@ public class ToggleCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         for (String name : new String[]{"tracker", "compass", "hunt"}) {
             dispatcher.register(Commands.literal(name)
-                    .requires(source -> Permissions.check(source, "trackercompass.tracker", true))
+                    .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath("trackercompass", "tracker"), true))
                     .executes(ToggleCommand::toggleCompass)
                     .then(Commands.argument("player", EntityArgument.player())
                             .executes(ToggleCommand::trackPlayer)));

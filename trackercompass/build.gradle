@@ -16,9 +16,6 @@ dependencies {
     api project(path: ":trackercompass-api")
     include project(path: ":trackercompass-api")
 
-    compileOnly "me.lucko:fabric-permissions-api:${project.permissions_api_version}"
-    localRuntime "me.lucko:fabric-permissions-api:${project.permissions_api_version}"
-    include "me.lucko:fabric-permissions-api:${project.permissions_api_version}"
 
     compileOnly "eu.pb4:sgui:${project.sgui_version}"
     localRuntime "eu.pb4:sgui:${project.sgui_version}"
@@ -50,7 +47,6 @@ if (System.getenv("MODRINTH")) {
         loaders = ["fabric", "quilt"]
         dependencies {
             required.project "fabric-api"
-            embedded.project "fabric-permissions-api"
         }
     }
 
