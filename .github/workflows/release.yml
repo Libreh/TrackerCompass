@@ -32,6 +32,15 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
+      - name: Publish arcade fork to maven local
+        run: |
+          version="$(grep -E '^arcade_version=' gradle.properties | cut -d= -f2- | tr -d '[:space:]')"
+          [[ "$version" == *-libreh.* ]] || exit 0
+          git clone --depth 1 --branch "$version" https://github.com/Libreh/arcade.git ../arcade
+          cd ../arcade
+          chmod +x gradlew
+          ./gradlew -Dorg.gradle.jvmargs=-Xmx4g "-Pmod_version=${version%+*}" :arcade-utils:publishToMavenLocal
+
       # worldreset-api isn't on a public maven, so build it into ~/.m2 first.
       # Clone the tag matching worldreset_api_version so releases don't track a moving branch,
       # and read it from gradle.properties so a version bump can't leave releases on the old tag.
