@@ -7,6 +7,7 @@ import me.libreh.trackercompass.config.ConfigManager;
 import me.libreh.trackercompass.data.TrackerCompassSavedData;
 import me.libreh.trackercompass.compass.TrackerPlaceholders;
 import me.libreh.trackercompass.api.TrackerText;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -100,7 +101,9 @@ public class TrackerCompassGui extends SimpleGui {
         Map<String, Component> placeholders = TrackerPlaceholders.build(player, targetPlayer, targetPos, targetUuid, player.level().getServer());
 
         TrackerText titleTemplate = TrackerText.of(ConfigManager.config().gui.playerName);
-        placeholders.put("player", Component.literal(playerName));
+        boolean isCurrentTarget = targetUuid.equals(TrackerCompassSavedData.get(player.level().getServer()).getTargetPlayer(player.getUUID()));
+        Component name = isCurrentTarget ? Component.literal(playerName).withStyle(ChatFormatting.GREEN) : Component.literal(playerName);
+        placeholders.put("player", name);
         Component title = titleTemplate.resolve(placeholders).copy().withStyle(s -> s.withItalic(false));
         item.set(DataComponents.CUSTOM_NAME, title);
 
@@ -151,7 +154,7 @@ public class TrackerCompassGui extends SimpleGui {
                 TrackerCompassSavedData.get(player.level().getServer())
                         .setTargetPlayer(player.getUUID(), selectedUuid);
 
-                player.sendSystemMessage(Component.literal("Tracking: " + selectedName).withStyle(net.minecraft.ChatFormatting.GOLD), false);
+                player.sendSystemMessage(Component.literal("Tracking: " + selectedName).withStyle(ChatFormatting.GOLD), false);
 
                 this.close();
                 return true;

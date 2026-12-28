@@ -53,7 +53,7 @@ The config file is at `config/trackercompass.json`. Old configs are upgraded aut
     "title": "Track Player",
     // Also list offline players
     "show_offline_players": true,
-    // Name of each player head
+    // Name of each player head. ${player} is green for the player you're tracking
     "player_name": "<white>${player}",
     // Lore under each player head, one string per line
     "player_lore": [
