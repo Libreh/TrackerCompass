@@ -39,21 +39,19 @@ public class TrackerPlaceholders {
         placeholders.put("online", isOnline ? Component.literal("Online") : Component.empty());
 
         String dimension = "";
-        if (targetPos != null) {
-            boolean sameDimension = isOnline && DimensionUtil.resolve(target).equals(DimensionUtil.resolve(viewer));
-            if (isOnline && (!sameDimension || ConfigManager.config().dimensions.showSame)) {
-                String dimensionName = DimensionUtil.getDimensionName(target);
-                String color = DimensionUtil.resolveDimensionColor(target, ConfigManager.config().dimensions.colors);
-                dimension = color + dimensionName;
-            } else if (!isOnline) {
-                PlayerDimensionPositions positions = TrackerCompassSavedData.get(server).getPlayerDimensionPositions().get(targetUuid);
-                if (positions != null) {
-                    ResourceKey<Level> lastDim = DimensionUtil.getLastKnownDimension(positions);
-                    if (lastDim != null && (!lastDim.equals(DimensionUtil.resolve(viewer)) || ConfigManager.config().dimensions.showSame)) {
-                        String dimensionName = DimensionUtil.getDimensionName(lastDim);
-                        String color = DimensionUtil.resolveDimensionColor(lastDim, ConfigManager.config().dimensions.colors);
-                        dimension = color + dimensionName;
-                    }
+        boolean sameDimension = isOnline && DimensionUtil.resolve(target).equals(DimensionUtil.resolve(viewer));
+        if (isOnline && (!sameDimension || ConfigManager.config().dimensions.showSame)) {
+            String dimensionName = DimensionUtil.getDimensionName(target);
+            String color = DimensionUtil.resolveDimensionColor(target, ConfigManager.config().dimensions.colors);
+            dimension = color + dimensionName;
+        } else if (!isOnline) {
+            PlayerDimensionPositions positions = TrackerCompassSavedData.get(server).getPlayerDimensionPositions().get(targetUuid);
+            if (positions != null) {
+                ResourceKey<Level> lastDim = DimensionUtil.getLastKnownDimension(positions);
+                if (lastDim != null && (!lastDim.equals(DimensionUtil.resolve(viewer)) || ConfigManager.config().dimensions.showSame)) {
+                    String dimensionName = DimensionUtil.getDimensionName(lastDim);
+                    String color = DimensionUtil.resolveDimensionColor(lastDim, ConfigManager.config().dimensions.colors);
+                    dimension = color + dimensionName;
                 }
             }
         }
