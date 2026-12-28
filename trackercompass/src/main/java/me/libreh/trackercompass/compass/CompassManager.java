@@ -19,6 +19,10 @@ public class CompassManager {
         }
     }
 
+    public void clearDirection(ServerPlayer player) {
+        CompassHelper.clearTarget(player, TrackerCompassItem::isTrackerCompass);
+    }
+
     public void syncInventory(ServerPlayer player) {
         if (hasCompassEnabled(player)) {
             CompassHelper.giveCompass(player, TrackerCompassItem::create, TrackerCompassItem::isTrackerCompass);

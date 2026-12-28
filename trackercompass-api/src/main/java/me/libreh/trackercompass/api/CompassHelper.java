@@ -32,6 +32,15 @@ public class CompassHelper {
         }
     }
 
+    public static void clearTarget(ServerPlayer player, Predicate<ItemStack> isCompass) {
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack stack = player.getInventory().getItem(i);
+            if (isCompass.test(stack)) {
+                stack.remove(DataComponents.LODESTONE_TRACKER);
+            }
+        }
+    }
+
     public static void giveCompass(ServerPlayer player, Supplier<ItemStack> compassFactory, Predicate<ItemStack> isCompass) {
         boolean carriedIsCompass = isCompass.test(player.containerMenu.getCarried());
 

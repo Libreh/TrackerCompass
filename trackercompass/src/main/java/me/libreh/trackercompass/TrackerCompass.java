@@ -291,6 +291,16 @@ public class TrackerCompass implements ModInitializer {
         if (!message.getString().isEmpty()) player.sendSystemMessage(message, false);
     }
 
+    // New worlds reuse the old dimension keys, so old positions would still look valid. The tracked player stays picked
+    public static void onWorldReset(MinecraftServer server) {
+        if (data == null || compassManager == null) return;
+        data.clearAllPlayerPositions();
+        manualTracker.clear();
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            compassManager.clearDirection(player);
+        }
+    }
+
     public static void syncCompass(ServerPlayer player) {
         if (compassManager != null) {
             compassManager.syncInventory(player);

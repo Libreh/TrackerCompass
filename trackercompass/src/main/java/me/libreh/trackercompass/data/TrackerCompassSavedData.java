@@ -88,6 +88,11 @@ public class TrackerCompassSavedData extends SavedData {
         needsSave = true;
     }
 
+    public void clearAllPlayerPositions() {
+        playerDimensionPositions.clear();
+        setDirty();
+    }
+
     public UUID getTargetPlayer(UUID observer) {
         return targetPlayerMappings.get(observer);
     }
