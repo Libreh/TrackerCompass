@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 public class Config {
-    public static final int VERSION = 3;
+    public static final int VERSION = 4;
 
     public int configVersion = VERSION;
     public Compass compass = new Compass();
@@ -36,7 +36,7 @@ public class Config {
     public static class Actionbar {
         public boolean enabled = true;
         public boolean holdToShow = true;
-        public String text = "${player}<red>${offline} <gray>${distance}m <aqua>${arrow} ${dimension}";
+        public String text = "${player} <red>${offline}<gray>${distance}m <aqua>${arrow} ${dimension}";
     }
 
     public static class Placeholders {

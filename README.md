@@ -15,7 +15,7 @@ The config file is at `config/trackercompass.json`. Old configs are upgraded aut
 ```json5
 {
   // Used for upgrading old configs, don't change it
-  "config_version": 3,
+  "config_version": 4,
   "compass": {
     // Give players a tracker compass automatically when they join
     "give_by_default": false,
@@ -34,7 +34,7 @@ The config file is at `config/trackercompass.json`. Old configs are upgraded aut
     // Only show it while holding the compass
     "hold_to_show": true,
     // Text used by conditions that don't set their own "actionbar"
-    "text": "${player}<red>${offline} <gray>${distance}m <aqua>${arrow} ${dimension}"
+    "text": "${player} <red>${offline}<gray>${distance}m <aqua>${arrow} ${dimension}"
   },
   "placeholders": {
     // Text for ${offline} when the target is offline. Supports formatting tags

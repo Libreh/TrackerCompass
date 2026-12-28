@@ -15,7 +15,24 @@ final class ConfigMigration {
         int version = json.get("config_version") instanceof JsonPrimitive value ? value.getAsInt() : 1;
         if (version < 2) toV2(json);
         if (version < 3) toV3(json);
+        if (version < 4) toV4(json);
         if (version < Config.VERSION) json.addProperty("config_version", Config.VERSION);
+    }
+
+    private static void toV4(JsonObject json) {
+        JsonElement offline = group(json, "placeholders").get("offline");
+        if (offline != null && !offline.equals(new JsonPrimitive("Offline "))) return;
+
+        UnaryOperator<String> moveSpace = text -> text.replace("${player}<red>${offline} ", "${player} <red>${offline}");
+        rewrite(group(json, "actionbar"), "text", moveSpace);
+        if (json.get("conditions") instanceof JsonArray conditions) {
+            for (JsonElement condition : conditions) {
+                if (condition instanceof JsonObject entry) {
+                    rewrite(entry, "actionbar", moveSpace);
+                    rewrite(entry, "actionbar_format", moveSpace);
+                }
+            }
+        }
     }
 
     private static void toV3(JsonObject json) {
